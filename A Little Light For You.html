@@ -1,0 +1,2076 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A Little Light For You</title>
+
+  <!-- Google Fonts: Cormorant Garamond, Quicksand, and Caveat -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500&family=Quicksand:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <style>
+    /* =========================================
+       DESIGN TOKENS & BASE STYLES
+       ========================================= */
+    :root {
+      --bg-deep: #0b1021;
+      --bg-mid: #141731;
+      --bg-glow: #1a1b3a;
+      --amber: #f6c177;
+      --amber-soft: rgba(246, 193, 119, 0.22);
+      --amber-glow: rgba(246, 193, 119, 0.45);
+      --rose: #eb6f92;
+      --rose-light: #fda4af;
+      --rose-soft: rgba(235, 111, 146, 0.18);
+      --cream: #faf4ed;
+      --cream-muted: #d8d0c7;
+      --glass-bg: rgba(22, 24, 50, 0.62);
+      --glass-border: rgba(246, 193, 119, 0.22);
+      --radius-lg: 22px;
+      --radius-md: 16px;
+      --radius-sm: 12px;
+      --font-serif: 'Cormorant Garamond', Georgia, serif;
+      --font-sans: 'Quicksand', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-hand: 'Caveat', cursive;
+      --transition-smooth: all 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      color: var(--cream);
+      background: radial-gradient(circle at 50% 18%, var(--bg-glow) 0%, var(--bg-mid) 45%, var(--bg-deep) 100%);
+      background-attachment: fixed;
+      min-height: 100vh;
+      overflow-x: hidden;
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Ambient Canvas Layer */
+    #ambient-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Subtle warm vignette that brightens when the lantern is lit */
+    #light-wash {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 35%, rgba(246, 193, 119, 0.14) 0%, rgba(235, 111, 146, 0.05) 38%, transparent 72%);
+      opacity: 0;
+      transition: opacity 1.8s ease;
+    }
+
+    body.lit #light-wash {
+      opacity: 1;
+    }
+
+    /* Floating Lanterns & Hearts Layer */
+    #floating-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 15;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    /* =========================================
+       OPENING SCREEN ("BRING IN THE LIGHT")
+       ========================================= */
+    #opening-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 2rem;
+      background: radial-gradient(circle at 50% 50%, rgba(16, 19, 40, 0.86) 0%, rgba(7, 10, 22, 0.96) 100%);
+      transition: opacity 1.2s ease, visibility 1.2s ease;
+    }
+
+    #opening-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .lantern-trigger {
+      position: relative;
+      width: 136px;
+      height: 136px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 2.2rem;
+      outline: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .lantern-halo {
+      position: absolute;
+      inset: -24px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(246, 193, 119, 0.42) 0%, rgba(235, 111, 146, 0.14) 45%, transparent 72%);
+      animation: pulseHalo 3.6s ease-in-out infinite;
+    }
+
+    .lantern-orb {
+      position: relative;
+      width: 92px;
+      height: 92px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 38% 35%, #fff8eb 0%, #f6c177 52%, #e09153 100%);
+      box-shadow: 0 0 36px rgba(246, 193, 119, 0.75), 0 0 75px rgba(246, 193, 119, 0.35), inset 0 0 18px rgba(255, 255, 255, 0.75);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.4s ease, box-shadow 0.4s ease;
+    }
+
+    .lantern-trigger:hover .lantern-orb,
+    .lantern-trigger:focus-visible .lantern-orb {
+      transform: scale(1.08);
+      box-shadow: 0 0 48px rgba(246, 193, 119, 0.92), 0 0 95px rgba(246, 193, 119, 0.45);
+    }
+
+    .opening-label {
+      font-family: var(--font-hand);
+      font-size: 1.55rem;
+      color: var(--amber);
+      margin-bottom: 0.65rem;
+      letter-spacing: 0.02em;
+    }
+
+    .opening-text {
+      font-family: var(--font-serif);
+      font-size: clamp(1.45rem, 3.8vw, 2.15rem);
+      font-weight: 500;
+      color: var(--cream);
+      max-width: 560px;
+      line-height: 1.45;
+      margin-bottom: 1.4rem;
+    }
+
+    .opening-hint {
+      font-size: 0.9rem;
+      color: var(--cream-muted);
+      opacity: 0.8;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      animation: gentleFade 2.8s ease-in-out infinite;
+    }
+
+    @keyframes pulseHalo {
+      0%, 100% { transform: scale(0.92); opacity: 0.72; }
+      50% { transform: scale(1.14); opacity: 1; }
+    }
+
+    @keyframes gentleFade {
+      0%, 100% { opacity: 0.5; }
+      50% { opacity: 0.95; }
+    }
+
+    /* =========================================
+       TOP BAR & CUSTOMIZE BUTTON
+       ========================================= */
+    .top-bar {
+      position: fixed;
+      top: 0;
+      right: 0;
+      z-index: 25;
+      padding: 1.1rem 1.35rem;
+      display: flex;
+      gap: 0.75rem;
+    }
+
+    .customize-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.55rem 0.95rem;
+      border-radius: 999px;
+      border: 1px solid rgba(250, 244, 237, 0.16);
+      background: rgba(15, 18, 38, 0.58);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: var(--cream-muted);
+      font-family: var(--font-sans);
+      font-size: 0.84rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+    }
+
+    .customize-btn:hover,
+    .customize-btn:focus-visible {
+      color: var(--cream);
+      border-color: var(--amber);
+      background: rgba(26, 28, 56, 0.85);
+      box-shadow: 0 0 18px rgba(246, 193, 119, 0.2);
+      outline: none;
+    }
+
+    /* =========================================
+       MAIN CONTENT LAYOUT
+       ========================================= */
+    #main-content {
+      position: relative;
+      z-index: 10;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 5.5rem 1.35rem 6rem;
+      opacity: 0;
+      transform: translateY(22px);
+      transition: opacity 1.1s ease 0.25s, transform 1.1s ease 0.25s;
+    }
+
+    body.lit #main-content {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .hero-header {
+      text-align: center;
+      margin-bottom: 4.2rem;
+    }
+
+    .hero-kicker {
+      font-family: var(--font-hand);
+      font-size: 1.65rem;
+      color: var(--rose-light);
+      margin-bottom: 0.35rem;
+    }
+
+    .hero-title {
+      font-family: var(--font-serif);
+      font-size: clamp(2.35rem, 6vw, 3.6rem);
+      font-weight: 500;
+      color: var(--cream);
+      line-height: 1.18;
+      margin-bottom: 0.9rem;
+    }
+
+    .hero-title span {
+      color: var(--amber);
+      font-style: italic;
+    }
+
+    .hero-subtitle {
+      max-width: 560px;
+      margin: 0 auto;
+      color: var(--cream-muted);
+      font-size: 1.03rem;
+    }
+
+    .section-block {
+      margin-bottom: 5rem;
+    }
+
+    .section-header {
+      text-align: center;
+      margin-bottom: 2.2rem;
+    }
+
+    .section-tag {
+      display: inline-block;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--amber);
+      margin-bottom: 0.45rem;
+      font-weight: 600;
+    }
+
+    .section-title {
+      font-family: var(--font-serif);
+      font-size: clamp(1.85rem, 4.5vw, 2.55rem);
+      font-weight: 500;
+      color: var(--cream);
+    }
+
+    .section-desc {
+      color: var(--cream-muted);
+      font-size: 0.98rem;
+      max-width: 520px;
+      margin: 0.45rem auto 0;
+    }
+
+    /* =========================================
+       SECTION 1: INTERACTIVE ENVELOPE / LETTER
+       ========================================= */
+    .letter-stage {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    .envelope-card {
+      position: relative;
+      background: linear-gradient(155deg, rgba(33, 35, 68, 0.78) 0%, rgba(20, 22, 46, 0.88) 100%);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg);
+      padding: 2.6rem 2rem;
+      text-align: center;
+      cursor: pointer;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 20px 50px rgba(4, 6, 18, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      transition: var(--transition-smooth);
+      overflow: hidden;
+    }
+
+    .envelope-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, var(--amber), var(--rose-light), transparent);
+      opacity: 0.7;
+    }
+
+    .envelope-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(246, 193, 119, 0.45);
+      box-shadow: 0 24px 55px rgba(4, 6, 18, 0.55), 0 0 32px rgba(246, 193, 119, 0.14);
+    }
+
+    .wax-seal {
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 1.25rem;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #f594ac 0%, #eb6f92 55%, #b94a6c 100%);
+      box-shadow: 0 6px 20px rgba(235, 111, 146, 0.42), inset 0 2px 5px rgba(255, 255, 255, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--cream);
+      transition: transform 0.5s ease;
+    }
+
+    .envelope-card:hover .wax-seal {
+      transform: scale(1.08) rotate(-4deg);
+    }
+
+    .envelope-title {
+      font-family: var(--font-serif);
+      font-size: 1.7rem;
+      color: var(--cream);
+      margin-bottom: 0.4rem;
+    }
+
+    .envelope-prompt {
+      color: var(--amber);
+      font-size: 0.92rem;
+      font-weight: 500;
+    }
+
+    .letter-paper-wrap {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .letter-stage.open .letter-paper-wrap {
+      grid-template-rows: 1fr;
+    }
+
+    .letter-stage.open .envelope-closed-view {
+      display: none;
+    }
+
+    .letter-paper-inner {
+      overflow: hidden;
+    }
+
+    .letter-paper {
+      background: linear-gradient(165deg, rgba(250, 244, 237, 0.09) 0%, rgba(246, 193, 119, 0.05) 100%);
+      border: 1px solid rgba(246, 193, 119, 0.28);
+      border-radius: var(--radius-lg);
+      padding: clamp(1.75rem, 4.5vw, 3rem);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 24px 60px rgba(4, 6, 18, 0.48);
+    }
+
+    .letter-salutation {
+      font-family: var(--font-hand);
+      font-size: 1.95rem;
+      color: var(--amber);
+      margin-bottom: 1.15rem;
+    }
+
+    .letter-body {
+      font-size: 1.04rem;
+      color: var(--cream);
+      white-space: pre-line;
+      line-height: 1.85;
+      margin-bottom: 2rem;
+    }
+
+    .letter-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1rem;
+      border-top: 1px solid rgba(250, 244, 237, 0.12);
+      padding-top: 1.35rem;
+    }
+
+    .letter-signoff {
+      font-size: 0.92rem;
+      color: var(--cream-muted);
+    }
+
+    .letter-signature {
+      font-family: var(--font-hand);
+      font-size: 2rem;
+      color: var(--rose-light);
+      line-height: 1.1;
+    }
+
+    .fold-btn {
+      background: transparent;
+      border: 1px solid rgba(250, 244, 237, 0.2);
+      color: var(--cream-muted);
+      padding: 0.48rem 0.95rem;
+      border-radius: 999px;
+      font-family: var(--font-sans);
+      font-size: 0.84rem;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+    }
+
+    .fold-btn:hover {
+      border-color: var(--amber);
+      color: var(--cream);
+    }
+
+    /* =========================================
+       SECTION 2: "OPEN WHEN YOU NEED..." CARDS
+       ========================================= */
+    .comfort-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .comfort-card {
+      position: relative;
+      text-align: left;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-md);
+      padding: 1.65rem 1.45rem;
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--cream);
+      font-family: var(--font-sans);
+      transition: var(--transition-smooth);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 195px;
+    }
+
+    .comfort-card:hover,
+    .comfort-card:focus-visible {
+      transform: translateY(-5px);
+      border-color: var(--amber);
+      background: rgba(30, 32, 66, 0.78);
+      box-shadow: 0 18px 40px rgba(4, 6, 18, 0.45), 0 0 24px rgba(246, 193, 119, 0.14);
+      outline: none;
+    }
+
+    .comfort-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: var(--amber-soft);
+      color: var(--amber);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 1.15rem;
+    }
+
+    .comfort-card.rose-accent .comfort-icon {
+      background: var(--rose-soft);
+      color: var(--rose-light);
+    }
+
+    .comfort-card h3 {
+      font-family: var(--font-serif);
+      font-size: 1.42rem;
+      font-weight: 600;
+      line-height: 1.28;
+      margin-bottom: 0.55rem;
+    }
+
+    .comfort-card p {
+      font-size: 0.88rem;
+      color: var(--cream-muted);
+      margin-bottom: 1rem;
+    }
+
+    .comfort-cta {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--amber);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    /* =========================================
+       SECTION 3: "MY PROMISES TO YOU" POEM SANCTUARY
+       ========================================= */
+    .promises-section {
+      max-width: 860px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .promises-box {
+      position: relative;
+      background: linear-gradient(160deg, rgba(30, 32, 64, 0.82) 0%, rgba(16, 19, 42, 0.9) 100%);
+      border: 1px solid rgba(246, 193, 119, 0.34);
+      border-radius: 28px;
+      padding: clamp(2.2rem, 5vw, 3.8rem) clamp(1.4rem, 4.5vw, 3.4rem);
+      text-align: center;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow:
+        0 28px 70px rgba(4, 6, 18, 0.58),
+        0 0 80px rgba(246, 193, 119, 0.12),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+
+    .promises-box::before {
+      content: '';
+      position: absolute;
+      top: -120px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 420px;
+      height: 280px;
+      background: radial-gradient(circle, rgba(246, 193, 119, 0.22) 0%, rgba(235, 111, 146, 0.08) 45%, transparent 72%);
+      pointer-events: none;
+    }
+
+    .poem-stage {
+      position: relative;
+      z-index: 1;
+      min-height: 210px;
+      margin-bottom: 2.2rem;
+      padding: clamp(1.5rem, 3.5vw, 2.4rem) clamp(1rem, 3vw, 2rem);
+      border-radius: 20px;
+      background: rgba(11, 16, 33, 0.52);
+      border: 1px solid rgba(246, 193, 119, 0.18);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2.1rem;
+    }
+
+    .poem-placeholder {
+      font-family: var(--font-serif);
+      font-size: clamp(1.35rem, 3vw, 1.65rem);
+      font-style: italic;
+      color: var(--cream-muted);
+      max-width: 540px;
+      line-height: 1.7;
+    }
+
+    .poem-stanza {
+      max-width: 640px;
+      width: 100%;
+      opacity: 0;
+      transform: translateY(16px);
+      animation: stanzaFadeIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .poem-stanza + .poem-stanza {
+      padding-top: 1.85rem;
+      border-top: 1px solid rgba(246, 193, 119, 0.14);
+    }
+
+    .stanza-number {
+      font-family: var(--font-hand);
+      font-size: 1.35rem;
+      color: var(--amber);
+      margin-bottom: 0.45rem;
+      opacity: 0.9;
+    }
+
+    .stanza-text {
+      font-family: var(--font-serif);
+      font-size: clamp(1.32rem, 2.8vw, 1.72rem);
+      font-weight: 500;
+      color: var(--cream);
+      line-height: 1.9;
+      white-space: pre-line;
+      text-shadow: 0 0 24px rgba(246, 193, 119, 0.12);
+    }
+
+    @keyframes stanzaFadeIn {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .promise-counter {
+      position: relative;
+      z-index: 1;
+      font-size: 0.88rem;
+      color: var(--amber);
+      margin-bottom: 1.5rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .promise-actions {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 0.9rem;
+    }
+
+    .primary-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.55rem;
+      padding: 0.9rem 1.7rem;
+      border-radius: 999px;
+      border: none;
+      background: linear-gradient(135deg, #f6c177 0%, #ea9d68 100%);
+      color: #161426;
+      font-family: var(--font-sans);
+      font-size: 0.98rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 8px 26px rgba(246, 193, 119, 0.35);
+      transition: var(--transition-smooth);
+    }
+
+    .primary-btn:hover,
+    .primary-btn:focus-visible {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 12px 32px rgba(246, 193, 119, 0.52);
+      outline: none;
+    }
+
+    .primary-btn.rose-btn {
+      background: linear-gradient(135deg, #fda4af 0%, #eb6f92 100%);
+      box-shadow: 0 8px 26px rgba(235, 111, 146, 0.35);
+    }
+
+    .primary-btn.rose-btn:hover {
+      box-shadow: 0 12px 32px rgba(235, 111, 146, 0.52);
+    }
+
+    .secondary-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      padding: 0.72rem 1.35rem;
+      border-radius: 999px;
+      border: 1px solid rgba(250, 244, 237, 0.24);
+      background: rgba(250, 244, 237, 0.06);
+      color: var(--cream);
+      font-family: var(--font-sans);
+      font-size: 0.92rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+    }
+
+    .secondary-btn:hover {
+      border-color: var(--amber);
+      background: rgba(246, 193, 119, 0.14);
+    }
+
+    /* Floating Promise Lantern Element */
+    .floating-lantern {
+      position: absolute;
+      bottom: -80px;
+      width: 44px;
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: floatUpLantern 7.5s ease-in forwards;
+      filter: drop-shadow(0 0 14px rgba(246, 193, 119, 0.8));
+    }
+
+    @keyframes floatUpLantern {
+      0% {
+        transform: translateY(0) translateX(0) scale(0.85);
+        opacity: 0;
+      }
+      12% {
+        opacity: 1;
+      }
+      50% {
+        transform: translateY(-55vh) translateX(22px) scale(1);
+      }
+      100% {
+        transform: translateY(-118vh) translateX(-18px) scale(0.75);
+        opacity: 0;
+      }
+    }
+
+    /* Floating Virtual Hug Heart */
+    .floating-heart {
+      position: absolute;
+      bottom: 10%;
+      font-size: 1.5rem;
+      color: var(--rose-light);
+      filter: drop-shadow(0 0 10px rgba(235, 111, 146, 0.75));
+      animation: floatHeart 3.4s ease-out forwards;
+    }
+
+    @keyframes floatHeart {
+      0% {
+        transform: translateY(0) scale(0.6) rotate(0deg);
+        opacity: 0;
+      }
+      18% {
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(-68vh) scale(1.3) rotate(18deg);
+        opacity: 0;
+      }
+    }
+
+    /* =========================================
+       MODALS (COMFORT CARDS)
+       ========================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(7, 10, 22, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.25rem;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+
+    .modal-backdrop.active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .modal-card {
+      position: relative;
+      width: 100%;
+      max-width: 540px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: linear-gradient(160deg, #1a1d3d 0%, #11142b 100%);
+      border: 1px solid rgba(246, 193, 119, 0.3);
+      border-radius: var(--radius-lg);
+      padding: 2rem 1.75rem;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65);
+      transform: translateY(18px) scale(0.97);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .modal-backdrop.active .modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 1.1rem;
+      right: 1.1rem;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid rgba(250, 244, 237, 0.16);
+      background: rgba(250, 244, 237, 0.06);
+      color: var(--cream);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+    }
+
+    .modal-close:hover {
+      background: rgba(235, 111, 146, 0.25);
+      border-color: var(--rose-light);
+    }
+
+    .modal-title {
+      font-family: var(--font-serif);
+      font-size: 1.9rem;
+      color: var(--amber);
+      margin-bottom: 0.75rem;
+      padding-right: 2rem;
+      line-height: 1.2;
+    }
+
+    .modal-body {
+      color: var(--cream);
+      font-size: 1rem;
+      line-height: 1.75;
+    }
+
+    /* Guided 4-4-4 Breathing Widget */
+    .breathing-widget {
+      margin-top: 1.5rem;
+      padding: 1.5rem 1rem;
+      border-radius: var(--radius-md);
+      background: rgba(11, 16, 33, 0.55);
+      border: 1px solid rgba(246, 193, 119, 0.16);
+      text-align: center;
+    }
+
+    .breath-circle-wrap {
+      position: relative;
+      width: 152px;
+      height: 152px;
+      margin: 0 auto 1.2rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .breath-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 2px dashed rgba(246, 193, 119, 0.25);
+    }
+
+    .breath-circle {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(246, 193, 119, 0.85) 0%, rgba(235, 111, 146, 0.45) 100%);
+      box-shadow: 0 0 32px rgba(246, 193, 119, 0.4);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: transform 4s ease-in-out;
+    }
+
+    .breath-circle.inhale {
+      transform: scale(1.65);
+    }
+
+    .breath-circle.hold {
+      transform: scale(1.65);
+    }
+
+    .breath-circle.exhale {
+      transform: scale(1);
+    }
+
+    .breath-phase-text {
+      font-family: var(--font-serif);
+      font-size: 1.35rem;
+      color: var(--amber);
+      margin-bottom: 0.2rem;
+    }
+
+    .breath-timer {
+      font-size: 0.88rem;
+      color: var(--cream-muted);
+      margin-bottom: 1rem;
+    }
+
+    /* Virtual Hug & Smile Widgets */
+    .interactive-box {
+      margin-top: 1.4rem;
+      padding: 1.35rem;
+      border-radius: var(--radius-md);
+      background: rgba(11, 16, 33, 0.55);
+      border: 1px solid rgba(235, 111, 146, 0.22);
+      text-align: center;
+    }
+
+    .hug-message,
+    .smile-quote {
+      font-family: var(--font-serif);
+      font-size: 1.35rem;
+      font-style: italic;
+      color: var(--cream);
+      min-height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 1rem;
+    }
+
+    .hug-counter {
+      font-size: 0.85rem;
+      color: var(--rose-light);
+      margin-top: 0.75rem;
+    }
+
+    .strength-list {
+      list-style: none;
+      margin-top: 1.15rem;
+      display: grid;
+      gap: 0.75rem;
+    }
+
+    .strength-list li {
+      padding: 0.85rem 1rem;
+      border-radius: var(--radius-sm);
+      background: rgba(246, 193, 119, 0.08);
+      border-left: 3px solid var(--amber);
+      font-size: 0.96rem;
+    }
+
+    /* =========================================
+       PERSONALIZATION DRAWER (EDIT MODE)
+       ========================================= */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 45;
+      background: rgba(6, 8, 18, 0.65);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+
+    .drawer-backdrop.active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .drawer-panel {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 50;
+      width: min(440px, 100vw);
+      background: #12152c;
+      border-left: 1px solid rgba(246, 193, 119, 0.24);
+      padding: 1.6rem 1.45rem 2.2rem;
+      overflow-y: auto;
+      transform: translateX(100%);
+      transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: -20px 0 50px rgba(0, 0, 0, 0.55);
+    }
+
+    .drawer-panel.active {
+      transform: translateX(0);
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.25rem;
+      padding-bottom: 0.9rem;
+      border-bottom: 1px solid rgba(250, 244, 237, 0.12);
+    }
+
+    .drawer-header h2 {
+      font-family: var(--font-serif);
+      font-size: 1.65rem;
+      color: var(--amber);
+    }
+
+    .form-group {
+      margin-bottom: 1.15rem;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--cream-muted);
+      margin-bottom: 0.4rem;
+    }
+
+    .form-group input,
+    .form-group textarea {
+      width: 100%;
+      padding: 0.72rem 0.9rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(250, 244, 237, 0.18);
+      background: rgba(11, 16, 33, 0.75);
+      color: var(--cream);
+      font-family: var(--font-sans);
+      font-size: 0.92rem;
+      line-height: 1.5;
+      transition: border-color 0.25s ease;
+    }
+
+    .form-group input:focus,
+    .form-group textarea:focus {
+      outline: none;
+      border-color: var(--amber);
+    }
+
+    .form-hint {
+      font-size: 0.78rem;
+      color: var(--cream-muted);
+      opacity: 0.75;
+      margin-top: 0.3rem;
+    }
+
+    .drawer-actions {
+      display: grid;
+      gap: 0.75rem;
+      margin-top: 1.4rem;
+    }
+
+    .footer-note {
+      text-align: center;
+      padding-top: 1.5rem;
+      color: var(--cream-muted);
+      font-size: 0.88rem;
+      opacity: 0.8;
+    }
+
+    .footer-note span {
+      font-family: var(--font-hand);
+      font-size: 1.35rem;
+      color: var(--rose-light);
+    }
+
+    /* Toast Notification (replaces alert) */
+    #toast {
+      position: fixed;
+      bottom: 1.5rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(24px);
+      z-index: 60;
+      background: rgba(24, 27, 56, 0.95);
+      border: 1px solid var(--amber);
+      color: var(--cream);
+      padding: 0.7rem 1.35rem;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 600px) {
+      #main-content {
+        padding-top: 4.8rem;
+      }
+      .envelope-card {
+        padding: 2rem 1.35rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Ambient Starlight & Fireflies Canvas -->
+  <canvas id="ambient-canvas" aria-hidden="true"></canvas>
+  <div id="light-wash" aria-hidden="true"></div>
+  <div id="floating-layer" aria-hidden="true"></div>
+
+  <!-- Top-Right Personalization Button -->
+  <div class="top-bar">
+    <button type="button" class="customize-btn" id="open-drawer-btn" aria-label="Customize this page">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 20h9"></path>
+        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+      </svg>
+      <span>Customize</span>
+    </button>
+  </div>
+
+  <!-- Opening Screen: "Bring in the Light" -->
+  <section id="opening-screen" aria-label="Welcome screen">
+    <button type="button" class="lantern-trigger" id="light-lantern-btn" aria-label="Tap to bring in the light">
+      <span class="lantern-halo"></span>
+      <span class="lantern-orb">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#4a2c10" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 2v2"></path>
+          <path d="M12 20v2"></path>
+          <path d="m4.93 4.93 1.41 1.41"></path>
+          <path d="m17.66 17.66 1.41 1.41"></path>
+          <path d="M2 12h2"></path>
+          <path d="M20 12h2"></path>
+          <path d="m6.34 17.66-1.41 1.41"></path>
+          <path d="m19.07 4.93-1.41 1.41"></path>
+          <circle cx="12" cy="12" r="4"></circle>
+        </svg>
+      </span>
+    </button>
+
+    <div class="opening-label">For <span class="her-name-slot">My Love</span></div>
+    <h1 class="opening-text">
+      Whenever the world feels a little too heavy, tap to bring in some light.
+    </h1>
+    <div class="opening-hint">Tap the warm lantern</div>
+  </section>
+
+  <!-- Main Interactive Experience -->
+  <main id="main-content">
+    <header class="hero-header">
+      <div class="hero-kicker">A quiet little corner, just for you</div>
+      <h1 class="hero-title">You are so deeply loved, <span class="her-name-slot">My Love</span>.</h1>
+      <p class="hero-subtitle">
+        You don’t have to be strong right now, and you never have to pretend you’re okay. Take a deep breath—I’m right here with you.
+      </p>
+    </header>
+
+    <!-- Section 1: Interactive Envelope / Letter -->
+    <section class="section-block" aria-labelledby="letter-heading">
+      <div class="section-header">
+        <span class="section-tag">Section One</span>
+        <h2 class="section-title" id="letter-heading">A Letter For You</h2>
+      </div>
+
+      <div class="letter-stage" id="letter-stage">
+        <!-- Closed Envelope View -->
+        <div class="envelope-card envelope-closed-view" id="open-letter-btn" role="button" tabindex="0" aria-expanded="false">
+          <div class="wax-seal">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+            </svg>
+          </div>
+          <h3 class="envelope-title">For <span class="her-name-slot">My Love</span></h3>
+          <p class="envelope-prompt">Tap to break the seal and unfold</p>
+        </div>
+
+        <!-- Unfolded Letter View -->
+        <div class="letter-paper-wrap">
+          <div class="letter-paper-inner">
+            <article class="letter-paper">
+              <div class="letter-salutation">Dearest <span class="her-name-slot">My Love</span>,</div>
+              <div class="letter-body" id="letter-body-display"></div>
+              <div class="letter-footer">
+                <div>
+                  <div class="letter-signoff">Always &amp; unconditionally yours,</div>
+                  <div class="letter-signature" id="sender-name-display">Me</div>
+                </div>
+                <button type="button" class="fold-btn" id="close-letter-btn">Fold letter</button>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: "Open When You Need..." Comfort Cards -->
+    <section class="section-block" aria-labelledby="comfort-heading">
+      <div class="section-header">
+        <span class="section-tag">Section Two</span>
+        <h2 class="section-title" id="comfort-heading">Open When You Need...</h2>
+        <p class="section-desc">Tap whichever card matches how your heart feels right now.</p>
+      </div>
+
+      <div class="comfort-grid">
+        <!-- Card A: Overwhelmed -->
+        <button type="button" class="comfort-card" data-modal="overwhelmed">
+          <div>
+            <div class="comfort-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"></path>
+              </svg>
+            </div>
+            <h3>When everything feels overwhelming</h3>
+            <p>A quiet space to slow down and breathe together.</p>
+          </div>
+          <span class="comfort-cta">Open &amp; breathe &rarr;</span>
+        </button>
+
+        <!-- Card B: Alone -->
+        <button type="button" class="comfort-card rose-accent" data-modal="alone">
+          <div>
+            <div class="comfort-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+              </svg>
+            </div>
+            <h3>When you feel alone</h3>
+            <p>A reminder that you are held, plus unlimited virtual hugs.</p>
+          </div>
+          <span class="comfort-cta">Receive a hug &rarr;</span>
+        </button>
+
+        <!-- Card C: Too hard on yourself -->
+        <button type="button" class="comfort-card" data-modal="hard">
+          <div>
+            <div class="comfort-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+              </svg>
+            </div>
+            <h3>When you're being too hard on yourself</h3>
+            <p>Gentle truths about your strength, kindness, and worth.</p>
+          </div>
+          <span class="comfort-cta">Read reminders &rarr;</span>
+        </button>
+
+        <!-- Card D: Need a little smile -->
+        <button type="button" class="comfort-card rose-accent" data-modal="smile">
+          <div>
+            <div class="comfort-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <path d="M8 14s1.5 2 4 2 4-2 4-2"></path>
+                <line x1="9" y1="9" x2="9.01" y2="9"></line>
+                <line x1="15" y1="9" x2="15.01" y2="9"></line>
+              </svg>
+            </div>
+            <h3>When you just need a little smile</h3>
+            <p>Sweet reasons why you mean the world to me.</p>
+          </div>
+          <span class="comfort-cta">See a reason &rarr;</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Section 3: "My Promises to You" Poem Sanctuary -->
+    <section class="section-block promises-section" aria-labelledby="promises-heading">
+      <div class="section-header">
+        <span class="section-tag">Section Three</span>
+        <h2 class="section-title" id="promises-heading">My Promises to You</h2>
+        <p class="section-desc">A poem of quiet vows—light each lantern at your own pace, or read them all whenever you need to feel held.</p>
+      </div>
+
+      <div class="promises-box">
+        <div class="poem-stage" id="poem-stage" aria-live="polite">
+          <p class="poem-placeholder" id="poem-placeholder">
+            Tap below to light the first promise lantern and let the poem unfold for you.
+          </p>
+        </div>
+
+        <div class="promise-counter" id="promise-counter"></div>
+
+        <div class="promise-actions">
+          <button type="button" class="primary-btn" id="release-lantern-btn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2v4"></path>
+              <rect x="7" y="6" width="10" height="12" rx="4"></rect>
+              <path d="M9 18h6"></path>
+              <path d="M10 21h4"></path>
+            </svg>
+            <span id="release-lantern-label">Light a Promise Lantern</span>
+          </button>
+
+          <button type="button" class="secondary-btn" id="read-all-poem-btn">
+            Read the Whole Poem
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer-note">
+      Made with endless love for <span class="her-name-slot">My Love</span>.
+    </footer>
+  </main>
+
+  <!-- Comfort Card Modal Overlay -->
+  <div class="modal-backdrop" id="comfort-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title-el">
+    <div class="modal-card">
+      <button type="button" class="modal-close" id="close-modal-btn" aria-label="Close">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+      <h3 class="modal-title" id="modal-title-el"></h3>
+      <div class="modal-body" id="modal-body-el"></div>
+    </div>
+  </div>
+
+  <!-- Personalization Drawer -->
+  <div class="drawer-backdrop" id="drawer-backdrop"></div>
+  <aside class="drawer-panel" id="drawer-panel" aria-label="Personalize this page">
+    <div class="drawer-header">
+      <h2>Personalize</h2>
+      <button type="button" class="modal-close" id="close-drawer-btn" style="position:static;" aria-label="Close customization panel">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <div class="form-group">
+      <label for="input-her-name">Her Name</label>
+      <input type="text" id="input-her-name" placeholder="e.g., Maya" />
+    </div>
+
+    <div class="form-group">
+      <label for="input-your-name">Your Name / Signature</label>
+      <input type="text" id="input-your-name" placeholder="e.g., Alex" />
+    </div>
+
+    <div class="form-group">
+      <label for="input-letter">Your Letter to Her</label>
+      <textarea id="input-letter" rows="7"></textarea>
+    </div>
+
+    <div class="form-group">
+      <label for="input-promises">Your Promise Poem (separate stanzas with a blank line)</label>
+      <textarea id="input-promises" rows="10"></textarea>
+      <div class="form-hint">Each stanza (separated by an empty line) is revealed by its own glowing lantern.</div>
+    </div>
+
+    <div class="drawer-actions">
+      <button type="button" class="primary-btn" id="copy-html-btn">Copy Shareable HTML</button>
+      <button type="button" class="secondary-btn" id="reset-defaults-btn">Reset to Default</button>
+    </div>
+  </aside>
+
+  <!-- Subtle Toast Notification -->
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    /* =========================================
+       DEFAULT CONTENT & STATE MANAGEMENT
+       ========================================= */
+    const STORAGE_KEY = 'little_light_for_you_v2';
+
+    const DEFAULT_DATA = {
+      herName: 'My Love',
+      yourName: 'Always Yours',
+      letter: `I know things have been really heavy lately, and I wish more than anything that I could take all of that weight off your shoulders.
+
+I made this little corner of the internet just to remind you of something you should never have to doubt: you do not have to pretend to be okay around me. You don't have to force a smile, explain everything, or carry the hard days by yourself.
+
+I love you on your brightest days, and I love you just as deeply on the quiet, exhausted, stormy ones. Whatever you need—whether it's someone to listen, someone to sit with you in silence, or someone to drop everything and be there—I would do anything for you. Always.`,
+      promises: [
+        `When the world grows loud and the weight feels too steep,
+I will be your soft shelter, a promise to keep.
+No need to explain, no need to be strong—
+Just rest in my arms where your heart can belong.`,
+        `If the night feels too dark and the morning seems far,
+I will sit right beside you and hold up a star.
+I will never rush healing or ask you to hide;
+We will wait for the sunrise together, side by side.`,
+        `I will care for the small things—warm tea in your hands,
+Gentle check-ins and quiet, unspoken plans.
+Soft reminders to breathe, to be kind to your soul,
+And to let yourself rest until you feel whole.`,
+        `I will hold you so close, whether near or apart,
+With your name softly anchored inside of my heart.
+You are cherished in sunshine, and loved just the same
+On the heaviest days when you whisper my name.`,
+        `I will stand as your steady, unwavering ground,
+Where your peace is protected and comfort is found.
+I would move every mountain to lighten your load,
+And walk every step of this difficult road.`,
+        `So no matter how long this gray weather may stay,
+You will never walk through it alone for a day.
+In the warmth of my love, you are safe, you are known—
+You are deeply adored, and you are always home.`
+      ]
+    };
+
+    const HUG_MESSAGES = [
+      'Wrapping my arms around you as tightly as you need right now.',
+      'Rest your head on my shoulder. You don’t have to carry anything for a moment.',
+      'Sending you the warmest, longest hug—I’m never far away.',
+      'Even from afar, my heart is right there holding yours.',
+      'Take all the hugs you need. I have an endless supply just for you.'
+    ];
+
+    const SMILE_REASONS = [
+      'The way your eyes light up when you talk about something you love is my favorite sight in the world.',
+      'You make ordinary moments feel like memories I want to keep forever.',
+      'Your kindness leaves a gentle mark on everyone lucky enough to know you.',
+      'Even on days when you feel small, your heart is one of the bravest things I’ve ever seen.',
+      'Just hearing your voice can turn my entire day around.',
+      'You are so much more wonderful than your tired mind lets you believe right now.'
+    ];
+
+    let appData = loadData();
+    let revealedStanzas = 0;
+    let hugCount = 0;
+    let smileIndex = -1;
+    let resetArmed = false;
+
+    // Breathing exercise state
+    let breathInterval = null;
+    let isBreathing = false;
+    let breathStep = 0; // 0: Inhale, 1: Hold, 2: Exhale
+    let breathSecondsLeft = 4;
+
+    function loadData() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          return {
+            herName: parsed.herName || DEFAULT_DATA.herName,
+            yourName: parsed.yourName || DEFAULT_DATA.yourName,
+            letter: parsed.letter || DEFAULT_DATA.letter,
+            promises: Array.isArray(parsed.promises) && parsed.promises.length > 0
+              ? parsed.promises
+              : [...DEFAULT_DATA.promises]
+          };
+        }
+      } catch (err) {
+        // Fallback to defaults if localStorage is unavailable
+      }
+      return {
+        ...DEFAULT_DATA,
+        promises: [...DEFAULT_DATA.promises]
+      };
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+      } catch (err) {
+        // Ignore storage quota errors gracefully
+      }
+    }
+
+    function renderPersonalizedContent() {
+      document.querySelectorAll('.her-name-slot').forEach((el) => {
+        el.textContent = appData.herName;
+      });
+      document.getElementById('letter-body-display').textContent = appData.letter;
+      document.getElementById('sender-name-display').textContent = appData.yourName;
+      document.title = `A Little Light For ${appData.herName}`;
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => {
+        toast.classList.remove('show');
+      }, 2800);
+    }
+
+    /* =========================================
+       AMBIENT STARLIGHT & FIREFLIES CANVAS
+       ========================================= */
+    const canvas = document.getElementById('ambient-canvas');
+    const ctx = canvas.getContext('2d');
+    let stars = [];
+    let fireflies = [];
+    let burstParticles = [];
+    let canvasWidth = 0;
+    let canvasHeight = 0;
+
+    function initAmbientParticles() {
+      const starCount = Math.min(90, Math.floor((canvasWidth * canvasHeight) / 14000));
+      stars = Array.from({ length: starCount }, () => ({
+        x: Math.random() * canvasWidth,
+        y: Math.random() * canvasHeight,
+        r: Math.random() * 1.4 + 0.35,
+        baseAlpha: Math.random() * 0.5 + 0.2,
+        twinkleSpeed: Math.random() * 0.015 + 0.004,
+        phase: Math.random() * Math.PI * 2
+      }));
+
+      const fireflyCount = Math.min(28, Math.max(12, Math.floor(canvasWidth / 55)));
+      fireflies = Array.from({ length: fireflyCount }, () => ({
+        x: Math.random() * canvasWidth,
+        y: Math.random() * canvasHeight,
+        r: Math.random() * 2.2 + 1.1,
+        vx: (Math.random() - 0.5) * 0.35,
+        vy: -Math.random() * 0.28 - 0.08,
+        phase: Math.random() * Math.PI * 2,
+        isRose: Math.random() > 0.78
+      }));
+    }
+
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvasWidth = window.innerWidth;
+      canvasHeight = window.innerHeight;
+      canvas.width = canvasWidth * dpr;
+      canvas.height = canvasHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      initAmbientParticles();
+    }
+
+    function spawnGoldenBurst(x, y, count = 32) {
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+        const speed = Math.random() * 3.8 + 1.2;
+        burstParticles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 0.6,
+          r: Math.random() * 2.6 + 1.2,
+          life: 1,
+          decay: Math.random() * 0.018 + 0.012,
+          isRose: Math.random() > 0.72
+        });
+      }
+    }
+
+    function animateCanvas() {
+      ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+
+      // Draw softly twinkling stars
+      for (const s of stars) {
+        s.phase += s.twinkleSpeed;
+        const alpha = s.baseAlpha + Math.sin(s.phase) * 0.22;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(250, 244, 237, ${Math.max(0.08, alpha)})`;
+        ctx.fill();
+      }
+
+      // Draw drifting warm fireflies
+      for (const f of fireflies) {
+        f.phase += 0.025;
+        f.x += f.vx + Math.sin(f.phase * 0.7) * 0.22;
+        f.y += f.vy;
+
+        if (f.y < -20) {
+          f.y = canvasHeight + 20;
+          f.x = Math.random() * canvasWidth;
+        }
+        if (f.x < -20) f.x = canvasWidth + 20;
+        if (f.x > canvasWidth + 20) f.x = -20;
+
+        const glowAlpha = 0.35 + (Math.sin(f.phase) + 1) * 0.3;
+        const color = f.isRose ? '253, 164, 175' : '246, 193, 119';
+        const grad = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r * 5);
+        grad.addColorStop(0, `rgba(${color}, ${glowAlpha})`);
+        grad.addColorStop(1, `rgba(${color}, 0)`);
+
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r * 5, 0, Math.PI * 2);
+        ctx.fillStyle = grad;
+        ctx.fill();
+      }
+
+      // Draw interactive golden particle bursts
+      for (let i = burstParticles.length - 1; i >= 0; i--) {
+        const p = burstParticles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vx *= 0.97;
+        p.vy *= 0.97;
+        p.life -= p.decay;
+
+        if (p.life <= 0) {
+          burstParticles.splice(i, 1);
+          continue;
+        }
+
+        const color = p.isRose ? '253, 164, 175' : '246, 193, 119';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${color}, ${p.life})`;
+        ctx.fill();
+      }
+
+      requestAnimationFrame(animateCanvas);
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    /* =========================================
+       OPENING SCREEN ("BRING IN THE LIGHT")
+       ========================================= */
+    const openingScreen = document.getElementById('opening-screen');
+    const lightLanternBtn = document.getElementById('light-lantern-btn');
+
+    lightLanternBtn.addEventListener('click', () => {
+      const rect = lightLanternBtn.getBoundingClientRect();
+      spawnGoldenBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 48);
+      document.body.classList.add('lit');
+      openingScreen.classList.add('hidden');
+    });
+
+    /* =========================================
+       SECTION 1: INTERACTIVE ENVELOPE / LETTER
+       ========================================= */
+    const letterStage = document.getElementById('letter-stage');
+    const openLetterBtn = document.getElementById('open-letter-btn');
+    const closeLetterBtn = document.getElementById('close-letter-btn');
+
+    function openLetter() {
+      letterStage.classList.add('open');
+      openLetterBtn.setAttribute('aria-expanded', 'true');
+      const rect = openLetterBtn.getBoundingClientRect();
+      spawnGoldenBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 24);
+    }
+
+    function closeLetter() {
+      letterStage.classList.remove('open');
+      openLetterBtn.setAttribute('aria-expanded', 'false');
+    }
+
+    openLetterBtn.addEventListener('click', openLetter);
+    openLetterBtn.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openLetter();
+      }
+    });
+    closeLetterBtn.addEventListener('click', closeLetter);
+
+    /* =========================================
+       SECTION 2: "OPEN WHEN YOU NEED..." MODALS
+       ========================================= */
+    const comfortModal = document.getElementById('comfort-modal');
+    const closeModalBtn = document.getElementById('close-modal-btn');
+    const modalTitleEl = document.getElementById('modal-title-el');
+    const modalBodyEl = document.getElementById('modal-body-el');
+
+    function spawnFloatingHeart() {
+      const layer = document.getElementById('floating-layer');
+      const heart = document.createElement('div');
+      heart.className = 'floating-heart';
+      heart.style.left = `${18 + Math.random() * 64}%`;
+      heart.innerHTML = '&#10084;';
+      layer.appendChild(heart);
+      setTimeout(() => heart.remove(), 3500);
+    }
+
+    function stopBreathing() {
+      clearInterval(breathInterval);
+      breathInterval = null;
+      isBreathing = false;
+      const circle = document.getElementById('breath-circle');
+      const phaseEl = document.getElementById('breath-phase-text');
+      const timerEl = document.getElementById('breath-timer');
+      const toggleBtn = document.getElementById('breath-toggle-btn');
+
+      if (circle) circle.className = 'breath-circle';
+      if (phaseEl) phaseEl.textContent = 'Ready whenever you are';
+      if (timerEl) timerEl.textContent = '4 seconds in · 4 seconds hold · 4 seconds out';
+      if (toggleBtn) toggleBtn.textContent = 'Start Breathing Together';
+    }
+
+    function updateBreathVisual() {
+      const circle = document.getElementById('breath-circle');
+      const phaseEl = document.getElementById('breath-phase-text');
+      const timerEl = document.getElementById('breath-timer');
+      if (!circle || !phaseEl || !timerEl) return;
+
+      const phases = [
+        { label: 'Breathe in slowly...', cls: 'inhale' },
+        { label: 'Hold gently...', cls: 'hold' },
+        { label: 'Breathe out softly...', cls: 'exhale' }
+      ];
+      const current = phases[breathStep];
+      circle.className = `breath-circle ${current.cls}`;
+      phaseEl.textContent = current.label;
+      timerEl.textContent = `${breathSecondsLeft}s`;
+    }
+
+    function startBreathing() {
+      isBreathing = true;
+      breathStep = 0;
+      breathSecondsLeft = 4;
+      const toggleBtn = document.getElementById('breath-toggle-btn');
+      if (toggleBtn) toggleBtn.textContent = 'Pause';
+      updateBreathVisual();
+
+      breathInterval = setInterval(() => {
+        breathSecondsLeft--;
+        if (breathSecondsLeft <= 0) {
+          breathStep = (breathStep + 1) % 3;
+          breathSecondsLeft = 4;
+        }
+        updateBreathVisual();
+      }, 1000);
+    }
+
+    function openComfortModal(type) {
+      stopBreathing();
+      const safeName = escapeHtml(appData.herName);
+
+      if (type === 'overwhelmed') {
+        modalTitleEl.textContent = 'Slow Down & Breathe With Me';
+        modalBodyEl.innerHTML = `
+          <p>Hey ${safeName}, you don’t have to solve everything today. Let your shoulders drop, unclench your jaw, and just take one gentle breath with me.</p>
+          <div class="breathing-widget">
+            <div class="breath-circle-wrap">
+              <div class="breath-ring"></div>
+              <div class="breath-circle" id="breath-circle"></div>
+            </div>
+            <div class="breath-phase-text" id="breath-phase-text">Ready whenever you are</div>
+            <div class="breath-timer" id="breath-timer">4 seconds in · 4 seconds hold · 4 seconds out</div>
+            <button type="button" class="primary-btn" id="breath-toggle-btn">Start Breathing Together</button>
+          </div>
+        `;
+        document.getElementById('breath-toggle-btn').addEventListener('click', () => {
+          if (isBreathing) {
+            stopBreathing();
+          } else {
+            startBreathing();
+          }
+        });
+      } else if (type === 'alone') {
+        modalTitleEl.textContent = 'You Are Never Alone';
+        modalBodyEl.innerHTML = `
+          <p>Even when the room feels quiet, ${safeName}, you are held in my thoughts every single day. Tap whenever you want a warm virtual hug.</p>
+          <div class="interactive-box">
+            <div class="hug-message" id="hug-message">${HUG_MESSAGES[0]}</div>
+            <button type="button" class="primary-btn rose-btn" id="send-hug-btn">Receive a Warm Hug</button>
+            <div class="hug-counter" id="hug-counter">${hugCount > 0 ? `Hugs received: ${hugCount}` : 'Unlimited hugs available'}</div>
+          </div>
+        `;
+        document.getElementById('send-hug-btn').addEventListener('click', () => {
+          hugCount++;
+          const msg = HUG_MESSAGES[hugCount % HUG_MESSAGES.length];
+          document.getElementById('hug-message').textContent = msg;
+          document.getElementById('hug-counter').textContent = `Hugs received: ${hugCount}`;
+          for (let i = 0; i < 6; i++) {
+            setTimeout(spawnFloatingHeart, i * 140);
+          }
+        });
+      } else if (type === 'hard') {
+        modalTitleEl.textContent = 'Please Be Gentle With Yourself';
+        modalBodyEl.innerHTML = `
+          <p>${safeName}, I wish you could see yourself through my eyes—especially on the days you feel tired or not enough.</p>
+          <ul class="strength-list">
+            <li>Resting is not giving up; it is how a strong heart gathers its warmth back.</li>
+            <li>You have survived 100% of your hardest days, and you do not have to face this one alone.</li>
+            <li>Your worth has never depended on how much you get done—you are deeply loved simply for being you.</li>
+            <li>It is completely okay to take things one tiny, quiet step at a time.</li>
+          </ul>
+        `;
+      } else if (type === 'smile') {
+        smileIndex = (smileIndex + 1) % SMILE_REASONS.length;
+        modalTitleEl.textContent = 'A Little Reason to Smile';
+        modalBodyEl.innerHTML = `
+          <p>No pressure to force a smile right now—just a few quiet truths I adore about you, ${safeName}.</p>
+          <div class="interactive-box">
+            <div class="smile-quote" id="smile-quote">“${SMILE_REASONS[smileIndex]}”</div>
+            <button type="button" class="primary-btn" id="next-smile-btn">Show Me Another</button>
+          </div>
+        `;
+        document.getElementById('next-smile-btn').addEventListener('click', () => {
+          smileIndex = (smileIndex + 1) % SMILE_REASONS.length;
+          document.getElementById('smile-quote').textContent = `“${SMILE_REASONS[smileIndex]}”`;
+          const btn = document.getElementById('next-smile-btn');
+          const rect = btn.getBoundingClientRect();
+          spawnGoldenBurst(rect.left + rect.width / 2, rect.top, 14);
+        });
+      }
+
+      comfortModal.classList.add('active');
+    }
+
+    function closeComfortModal() {
+      stopBreathing();
+      comfortModal.classList.remove('active');
+    }
+
+    document.querySelectorAll('.comfort-card').forEach((card) => {
+      card.addEventListener('click', () => {
+        openComfortModal(card.dataset.modal);
+      });
+    });
+
+    closeModalBtn.addEventListener('click', closeComfortModal);
+    comfortModal.addEventListener('click', (e) => {
+      if (e.target === comfortModal) {
+        closeComfortModal();
+      }
+    });
+
+    /* =========================================
+       SECTION 3: FLOATING PROMISE LANTERNS POEM
+       ========================================= */
+    const releaseLanternBtn = document.getElementById('release-lantern-btn');
+    const releaseLanternLabel = document.getElementById('release-lantern-label');
+    const readAllPoemBtn = document.getElementById('read-all-poem-btn');
+    const poemStage = document.getElementById('poem-stage');
+    const promiseCounter = document.getElementById('promise-counter');
+
+    function spawnFloatingLantern(delayMs = 0) {
+      setTimeout(() => {
+        const layer = document.getElementById('floating-layer');
+        const lantern = document.createElement('div');
+        lantern.className = 'floating-lantern';
+        lantern.style.left = `${10 + Math.random() * 80}%`;
+        lantern.innerHTML = `
+          <svg width="42" height="54" viewBox="0 0 42 54" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="6" y="6" width="30" height="38" rx="12" fill="url(#lanternGrad)" />
+            <ellipse cx="21" cy="43" rx="9" ry="3" fill="#b46a34" />
+            <circle cx="21" cy="36" r="5" fill="#fff7e6" opacity="0.9" />
+            <defs>
+              <linearGradient id="lanternGrad" x1="21" y1="6" x2="21" y2="44" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#fde4b4" />
+                <stop offset="0.6" stop-color="#f6c177" />
+                <stop offset="1" stop-color="#df7e57" />
+              </linearGradient>
+            </defs>
+          </svg>
+        `;
+        layer.appendChild(lantern);
+        setTimeout(() => lantern.remove(), 7800);
+      }, delayMs);
+    }
+
+    function createStanzaElement(text, index) {
+      const article = document.createElement('div');
+      article.className = 'poem-stanza';
+
+      const num = document.createElement('div');
+      num.className = 'stanza-number';
+      num.textContent = `Promise ${index + 1}`;
+
+      const body = document.createElement('p');
+      body.className = 'stanza-text';
+      body.textContent = text;
+
+      article.appendChild(num);
+      article.appendChild(body);
+      return article;
+    }
+
+    function updatePoemControls() {
+      const total = appData.promises.length;
+      if (revealedStanzas === 0) {
+        promiseCounter.textContent = '';
+        releaseLanternLabel.textContent = 'Light a Promise Lantern';
+        readAllPoemBtn.style.display = 'inline-flex';
+      } else if (revealedStanzas < total) {
+        promiseCounter.textContent = `Stanza ${revealedStanzas} of ${total} lit`;
+        releaseLanternLabel.textContent = 'Light the Next Lantern';
+        readAllPoemBtn.style.display = 'inline-flex';
+      } else {
+        promiseCounter.textContent = `All ${total} promises lit for you`;
+        releaseLanternLabel.textContent = 'Send Another Lantern';
+        readAllPoemBtn.style.display = 'none';
+      }
+    }
+
+    function renderRevealedPoem() {
+      poemStage.innerHTML = '';
+      if (revealedStanzas === 0) {
+        const placeholder = document.createElement('p');
+        placeholder.className = 'poem-placeholder';
+        placeholder.textContent = 'Tap below to light the first promise lantern and let the poem unfold for you.';
+        poemStage.appendChild(placeholder);
+      } else {
+        const count = Math.min(revealedStanzas, appData.promises.length);
+        for (let i = 0; i < count; i++) {
+          poemStage.appendChild(createStanzaElement(appData.promises[i], i));
+        }
+      }
+      updatePoemControls();
+    }
+
+    releaseLanternBtn.addEventListener('click', () => {
+      if (!appData.promises.length) return;
+
+      if (revealedStanzas < appData.promises.length) {
+        if (revealedStanzas === 0) {
+          poemStage.innerHTML = '';
+        }
+        const stanzaEl = createStanzaElement(appData.promises[revealedStanzas], revealedStanzas);
+        poemStage.appendChild(stanzaEl);
+        revealedStanzas++;
+        updatePoemControls();
+      }
+
+      spawnFloatingLantern(0);
+      spawnFloatingLantern(240);
+      const rect = releaseLanternBtn.getBoundingClientRect();
+      spawnGoldenBurst(rect.left + rect.width / 2, rect.top, 20);
+    });
+
+    readAllPoemBtn.addEventListener('click', () => {
+      if (!appData.promises.length) return;
+      revealedStanzas = appData.promises.length;
+      renderRevealedPoem();
+
+      for (let i = 0; i < 6; i++) {
+        spawnFloatingLantern(i * 220);
+      }
+      const rect = readAllPoemBtn.getBoundingClientRect();
+      spawnGoldenBurst(rect.left + rect.width / 2, rect.top, 28);
+    });
+
+    /* =========================================
+       PERSONALIZATION DRAWER (EDIT MODE)
+       ========================================= */
+    const openDrawerBtn = document.getElementById('open-drawer-btn');
+    const closeDrawerBtn = document.getElementById('close-drawer-btn');
+    const drawerBackdrop = document.getElementById('drawer-backdrop');
+    const drawerPanel = document.getElementById('drawer-panel');
+    const inputHerName = document.getElementById('input-her-name');
+    const inputYourName = document.getElementById('input-your-name');
+    const inputLetter = document.getElementById('input-letter');
+    const inputPromises = document.getElementById('input-promises');
+    const copyHtmlBtn = document.getElementById('copy-html-btn');
+    const resetDefaultsBtn = document.getElementById('reset-defaults-btn');
+
+    function populateDrawerInputs() {
+      inputHerName.value = appData.herName;
+      inputYourName.value = appData.yourName;
+      inputLetter.value = appData.letter;
+      inputPromises.value = appData.promises.join('\n\n');
+    }
+
+    function openDrawer() {
+      populateDrawerInputs();
+      resetArmed = false;
+      resetDefaultsBtn.textContent = 'Reset to Default';
+      drawerBackdrop.classList.add('active');
+      drawerPanel.classList.add('active');
+    }
+
+    function closeDrawer() {
+      drawerBackdrop.classList.remove('active');
+      drawerPanel.classList.remove('active');
+    }
+
+    openDrawerBtn.addEventListener('click', openDrawer);
+    closeDrawerBtn.addEventListener('click', closeDrawer);
+    drawerBackdrop.addEventListener('click', closeDrawer);
+
+    function handleLiveEdit() {
+      appData.herName = inputHerName.value.trim() || DEFAULT_DATA.herName;
+      appData.yourName = inputYourName.value.trim() || DEFAULT_DATA.yourName;
+      appData.letter = inputLetter.value.trim() || DEFAULT_DATA.letter;
+      const stanzas = inputPromises.value
+        .split(/\n\s*\n/)
+        .map((stanza) => stanza.trim())
+        .filter(Boolean);
+      appData.promises = stanzas.length ? stanzas : [...DEFAULT_DATA.promises];
+
+      if (revealedStanzas > appData.promises.length) {
+        revealedStanzas = appData.promises.length;
+      }
+
+      saveData();
+      renderPersonalizedContent();
+      renderRevealedPoem();
+    }
+
+    [inputHerName, inputYourName, inputLetter, inputPromises].forEach((el) => {
+      el.addEventListener('input', handleLiveEdit);
+    });
+
+    // Copy Shareable HTML with personalized defaults baked in
+    copyHtmlBtn.addEventListener('click', () => {
+      try {
+        const serializedDefaults = JSON.stringify(appData, null, 6);
+        let fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        fullHtml = fullHtml.replace(
+          /const DEFAULT_DATA = \{[\s\S]*?\};/,
+          `const DEFAULT_DATA = ${serializedDefaults};`
+        );
+
+        const tempArea = document.createElement('textarea');
+        tempArea.value = fullHtml;
+        tempArea.style.position = 'fixed';
+        tempArea.style.opacity = '0';
+        document.body.appendChild(tempArea);
+        tempArea.select();
+        document.execCommand('copy');
+        document.body.removeChild(tempArea);
+        showToast('Personalized HTML copied to clipboard!');
+      } catch (err) {
+        showToast('Could not copy automatically. Your changes are saved locally.');
+      }
+    });
+
+    // Two-tap inline reset (avoids confirm())
+    resetDefaultsBtn.addEventListener('click', () => {
+      if (!resetArmed) {
+        resetArmed = true;
+        resetDefaultsBtn.textContent = 'Tap again to confirm reset';
+        return;
+      }
+      appData = {
+        ...DEFAULT_DATA,
+        promises: [...DEFAULT_DATA.promises]
+      };
+      revealedStanzas = 0;
+      saveData();
+      populateDrawerInputs();
+      renderPersonalizedContent();
+      renderRevealedPoem();
+      resetArmed = false;
+      resetDefaultsBtn.textContent = 'Reset to Default';
+      showToast('Restored default messages.');
+    });
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[m]));
+    }
+
+    // Close modals/drawer with Escape key
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeComfortModal();
+        closeDrawer();
+      }
+    });
+
+    /* =========================================
+       INITIALIZE ON WINDOW LOAD
+       ========================================= */
+    window.onload = function () {
+      renderPersonalizedContent();
+      renderRevealedPoem();
+      resizeCanvas();
+      animateCanvas();
+    };
+  </script>
+</body>
+</html>
